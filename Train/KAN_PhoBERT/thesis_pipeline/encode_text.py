@@ -49,7 +49,6 @@ def run(args):
         width = model.config.hidden_size
     rdr = segmenter()
     frame = pd.read_csv(OUTPUT/'text_variants.csv', dtype={'id':str}).fillna('')
-    frame = frame.set_index('id').loc[pd.read_csv(ROOT/'kan_hanoi/results/random/splits.csv',dtype={'id':str}).id].reset_index()
     source_hash = hashlib.file_digest((OUTPUT/'text_variants.csv').open('rb'),'sha256').hexdigest()
     folder = Path(args.output).resolve() if args.output else CACHE/f'{mode}_{args.max_length}_v2'
     folder.mkdir(parents=True, exist_ok=True)
@@ -68,7 +67,7 @@ def run(args):
         old_signature = {**signature,'source_sha256':hashlib.file_digest(old_path.open('rb'),'sha256').hexdigest()}
         if json.loads((reuse_cache/'encoder.json').read_text(encoding='utf-8')) != old_signature:
             raise ValueError('Previous encoder settings do not match')
-        old_frame = pd.read_csv(old_path,dtype={'id':str}).fillna('').set_index('id').loc[frame.id].reset_index()
+        old_frame = pd.read_csv(old_path,dtype={'id':str}).fillna('').set_index('id', verify_integrity=True)
     known = {}
     for variant in args.variants:
         destination = folder/f'{variant}.npz'
@@ -79,6 +78,11 @@ def run(args):
         batches = []
         work = folder/variant
         work.mkdir(exist_ok=True)
+        prior = {}
+        if old_frame is not None:
+            with np.load(reuse_cache/f'{variant}.npz', allow_pickle=False) as cached:
+                for listing_id, vector in zip(cached['ids'], cached['vectors'], strict=True):
+                    prior[old_frame.at[listing_id, variant]] = vector
         for start in range(0,len(selected),512):
             part = selected.iloc[start:start+512]
             checkpoint = work/f'{start:06d}.npy'
@@ -87,12 +91,10 @@ def run(args):
                 continue
             embeddings = np.empty((len(part),width),dtype='float32')
             needed = np.ones(len(part),dtype=bool)
-            if old_frame is not None:
-                old_chunk = reuse_cache/variant/checkpoint.name
-                if old_chunk.exists():
-                    unchanged = part[variant].to_numpy()==old_frame.iloc[start:start+len(part)][variant].to_numpy()
-                    embeddings[unchanged] = np.load(old_chunk)[unchanged]
-                    needed[unchanged] = False
+            for i, value in enumerate(part[variant]):
+                if value in prior:
+                    embeddings[i] = prior[value]
+                    needed[i] = False
             # Identical truncated token sequences have the same frozen representation.
             docs,groups = {},{}
             for i,value in enumerate(part[variant]):

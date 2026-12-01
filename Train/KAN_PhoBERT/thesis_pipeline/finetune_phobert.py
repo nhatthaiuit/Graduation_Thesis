@@ -149,7 +149,7 @@ def run(args):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('--experiment',choices=EXPERIMENTS,default='random')
+    p.add_argument('--experiment',choices=EXPERIMENTS,default='repository')
     p.add_argument('--variant',choices=['full','raw','numeric','price_area'],default='full')
     p.add_argument('--seeds',nargs='+',type=int,default=[42])
     p.add_argument('--epochs',type=int,default=5)

@@ -12,10 +12,37 @@ from data import read_data, NUMERIC, CATEGORICAL
 from train import metrics
 
 SEEDS = [42, 52, 62, 72, 82]
-EXPERIMENTS = ['random', 'temporal', 'central', 'near_central', 'new_urban', 'suburban']
+DATA_DIR = ROOT.parent / 'Data'
+SPLITS = ('Train', 'Val', 'Test')
+EXPERIMENTS = ['repository', 'random', 'temporal', 'central', 'near_central', 'new_urban', 'suburban']
 
 
-def load_experiment(name='random'):
+def read_repository_splits(kind, usecols=None):
+    frames = []
+    seen = set()
+    for split in SPLITS:
+        path = DATA_DIR / f'Hanoi_{kind}_{split}.csv'
+        frame = pd.read_csv(path, dtype={'id': str}, usecols=usecols)
+        if frame.empty or frame.id.isna().any() or not frame.id.is_unique or seen.intersection(frame.id):
+            raise ValueError(f'Empty split, missing ID or repeated ID in {path}')
+        seen.update(frame.id)
+        frames.append(frame)
+    return frames
+
+
+def load_experiment(name='repository'):
+    if name == 'repository':
+        frames = read_repository_splits('Tabular')
+        text_ids = read_repository_splits('Text', usecols=['id'])
+        digest = hashlib.sha256()
+        for split, frame, text in zip(SPLITS, frames, text_ids):
+            if set(frame.id) != set(text.id):
+                raise ValueError(f'Tabular and text IDs differ in {split}')
+            digest.update(frame.id.to_csv(index=False, header=False, lineterminator='\n').encode())
+            digest.update(b'\0')
+        return frames, {'experiment': name, 'split_sha256': digest.hexdigest(),
+                        'counts': {s.lower(): len(f) for s, f in zip(SPLITS, frames)}}
+
     d, audit = read_data(ROOT)
     path = ROOT/'kan_hanoi/results'/name/'splits.csv'
     split = pd.read_csv(path, dtype={'id': str})

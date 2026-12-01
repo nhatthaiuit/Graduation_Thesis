@@ -3,7 +3,7 @@ import re
 import unicodedata
 from pathlib import Path
 import pandas as pd
-from common import ROOT, save_json
+from common import ROOT, read_repository_splits, save_json
 
 OUTPUT = ROOT/'thesis_pipeline/results/text_audit'
 VARIANTS = ['raw', 'numeric', 'price_area', 'full']
@@ -39,7 +39,7 @@ def mask(text, categories):
 
 def prepare():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    source = pd.read_csv(ROOT/'Hanoi_Clean_Text.csv', dtype={'id':str}).fillna('')
+    source = pd.concat(read_repository_splits('Text'), ignore_index=True).fillna('')
     raw = source.text_ablation_raw.map(normalize)
     finance = ['UNIT_PRICE','PRICE','AREA']
     result = pd.DataFrame({'id':source.id, 'raw':raw})
@@ -57,9 +57,10 @@ def prepare():
         stats.append({'category':label,'listings':int((counts>0).sum()),
                       'listings_pct':100*float((counts>0).mean()),'mean_spans_per_listing':float(counts.mean())})
     pd.DataFrame(stats).to_csv(OUTPUT/'masking_stats.csv', index=False)
-    audit = pd.read_csv(ROOT/'leakage_audit.csv', dtype={'id':str}).fillna('')
+    audit = pd.read_csv(ROOT.parents[1]/'Clean/output/leakage_audit.csv', dtype={'id':str}).fillna('')
     if len(audit) < 200 or audit.id.duplicated().any():
         raise ValueError('Expected at least 200 distinct audit listings')
+    audit = audit.loc[audit.id.isin(result.id)]
     revised = result.set_index('id').loc[audit.id,'full'].to_numpy()
     records = []
     for row, masked in zip(audit.itertuples(index=False), revised):
@@ -78,7 +79,7 @@ def prepare():
         'sample_changed':sum(r['changed'] for r in records),
         'price_cue_after':sum(bool(re.search(cue,r['after'])) for r in records),
         'audit_method':'automated screening; human labels and project/address coverage are unverified'})
-    print('Masking variants and 200-row review sheet saved', flush=True)
+    print('Masking variants and audit review sheet saved', flush=True)
 
 
 if __name__ == '__main__':

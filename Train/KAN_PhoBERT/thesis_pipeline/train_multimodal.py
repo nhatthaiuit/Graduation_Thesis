@@ -160,7 +160,7 @@ def run(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--cache',default='thesis_pipeline/results/embeddings/int8_96_v2')
-    p.add_argument('--experiment',choices=EXPERIMENTS,default='random')
+    p.add_argument('--experiment',choices=EXPERIMENTS,default='repository')
     p.add_argument('--families',nargs='+',choices=['phobert_mlp','kan_phobert','lightgbm_phobert'],
                    default=['phobert_mlp','kan_phobert','lightgbm_phobert'])
     p.add_argument('--variants',nargs='+',choices=['full','raw','numeric','price_area'],default=['full'])
