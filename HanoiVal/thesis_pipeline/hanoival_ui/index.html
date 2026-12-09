@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>HanoiVal AI · Dự báo giá chào bán</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23355afe'/%3E%3Cpath d='M6 25h20M9 25V11l6-5v19m0-9 7-5v14' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung</a>
+<aside id="sidebar" aria-label="Điều hướng chính"></aside>
+<div class="workspace">
+  <header class="topbar">
+    <button id="menu" class="icon-btn" aria-controls="sidebar" aria-expanded="false" aria-label="Mở hoặc thu gọn menu"></button>
+    <div class="breadcrumb"><span>HanoiVal AI</span><span aria-hidden="true">/</span><strong id="crumb"></strong></div>
+    <span id="connection" class="connection" role="status">Đang kết nối</span>
+    <button id="theme" class="icon-btn" aria-label="Đổi giao diện"></button>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
